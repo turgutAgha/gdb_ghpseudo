@@ -18,10 +18,11 @@
 
 from ghidra.app.decompiler import DecompInterface, ClangToken
 from ghidra.program.flatapi import FlatProgramAPI
-from java.net import ServerSocket
+from java.net import ServerSocket, InetAddress
 from java.io import BufferedReader, InputStreamReader, PrintWriter
 from java.util import ArrayList
 import json
+import os
 
 def json_dumps(obj):
     return json.dumps(obj)
@@ -37,9 +38,13 @@ iface = DecompInterface()
 iface.openProgram(currentProgram)
 fapi = FlatProgramAPI(currentProgram)
 
-PORT = 31337
-server = ServerSocket(PORT)
-print("[GhidraPseudoServer] Listening on port %d" % PORT)
+# Listen on loopback only by default: the server has no authentication.
+# Override with the GHPSEUDO_HOST / GHPSEUDO_PORT environment variables
+# (the gdb side reads the same two variables).
+HOST = os.environ.get("GHPSEUDO_HOST", "127.0.0.1")
+PORT = int(os.environ.get("GHPSEUDO_PORT", "31337"))
+server = ServerSocket(PORT, 50, InetAddress.getByName(HOST))
+print("[GhidraPseudoServer] Listening on %s:%d" % (HOST, PORT))
 
 
 def decompile_with_line_map(addr):
